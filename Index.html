@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base target="_top">
+  <title>আমাদের হিসাব — সদস্য ড্যাশবোর্ড ও পেমেন্ট পোর্টাল</title>
+  <!-- বাংলা ফন্ট ও PDF জেনারেটর লাইব্রেরি -->
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #0284c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .hidden { display: none !important; }
+
+    /* হেডার */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 16px 20px; border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 20px; box-shadow: 0 4px 12px rgba(15,118,110,0.18);
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 2px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+    /* কার্ড ও ফর্ম */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+    }
+    .login-box { max-width: 420px; margin: 50px auto; }
+    h2, h3 { margin-top: 0; color: var(--text); }
+    label { display: block; margin-top: 12px; font-weight: 600; font-size: 0.95rem; }
+    input, select {
+      width: 100%; padding: 10px 12px; margin-top: 5px;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    /* বাটন */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border: none; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 18px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-pdf { background: #dc2626; color: #fff; }
+    .btn-pdf:hover { background: #b91c1c; }
+    .btn-outline { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+    .btn-outline:hover { background: rgba(255,255,255,0.28); }
+
+    /* নেভিগেশন ট্যাব */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* সামারি গ্রিড */
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px;
+    }
+    .stat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      border-left: 4px solid var(--primary);
+    }
+    .stat-card.warn { border-left-color: var(--warning); }
+    .stat-card.danger { border-left-color: var(--danger); }
+    .stat-card.info { border-left-color: var(--accent); }
+    .stat-label { font-size: 0.85rem; color: var(--muted); }
+    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+
+    /* টেবিল ও ব্যাজ */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-due { background: #fee2e2; color: #991b1b; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .alert { padding: 10px 14px; border-radius: 8px; margin-top: 12px; font-size: 0.92rem; }
+    .alert-error { background: #fee2e2; color: #991b1b; }
+    .alert-success { background: #dcfce7; color: #166534; }
+
+    /* প্রিন্ট/PDF এর জন্য পরিচ্ছন্ন স্টাইল */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ==================== ১. লগইন ভিউ ==================== -->
+  <div id="loginView" class="card login-box">
+    <h2 style="text-align:center; color:var(--primary);">আমাদের হিসাব — সদস্য লগইন</h2>
+    <p style="text-align:center; color:var(--muted); font-size:0.92rem;">
+      আপনার সদস্য আইডি এবং নিবন্ধিত মোবাইল নম্বর (অথবা পাসওয়ার্ড) দিয়ে লগইন করুন
+    </p>
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+      <label>সদস্য আইডি (যেমন: ID01):</label>
+      <input type="text" id="loginMemberId" placeholder="ID01" required>
+
+      <label>মোবাইল নম্বর বা পাসওয়ার্ড:</label>
+      <input type="password" id="loginCredential" placeholder="017XXXXXXXX" required>
+
+      <button type="submit" class="btn btn-primary" id="loginBtn">লগইন করুন</button>
+    </form>
+    <div id="loginAlert" class="alert alert-error hidden"></div>
+  </div>
+
+  <!-- ==================== ২. মূল ড্যাশবোর্ড ভিউ ==================== -->
+  <div id="dashboardView" class="hidden">
+    <header class="no-print">
+      <div>
+        <h1 id="welcomeName">স্বাগতম, সদস্য</h1>
+        <p id="welcomeMeta">সদস্য আইডি: — | মোবাইল: —</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-pdf" onclick="downloadMemberPDF()">📄 PDF রিপোর্ট ডাউনলোড</button>
+        <button class="btn btn-outline" onclick="window.print()">🖨️ প্রিন্ট / দেখুন</button>
+        <button class="btn btn-outline" onclick="logout()">লগআউট</button>
+      </div>
+    </header>
+
+    <!-- ট্যাব বাটন -->
+    <div class="tabs no-print">
+      <button class="tab-btn active" onclick="switchTab('myAccount', this)">📊 আমার হিসাব ও মাসিক জমা</button>
+      <button class="tab-btn" onclick="switchTab('paymentTab', this)">💳 পেমেন্ট জমা (বিকাশ/নগদ/ক্যাশ)</button>
+      <button class="tab-btn" onclick="switchTab('orgOverviewTab', this)">📈 সংগঠনের বিনিয়োগ, লাভ ও খরচ</button>
+    </div>
+
+    <!-- ট্যাব ১: সদস্যের নিজস্ব হিসাব + PDF রিপোর্ট অংশ -->
+    <div id="myAccount">
+      <div id="pdfReportArea">
+        <div class="card" style="background:#f8fafc;">
+          <div class="section-header" style="margin-bottom:4px;">
+            <div>
+              <h2 style="margin:0; color:var(--primary);">আমাদের হিসাব — সদস্য আর্থিক বিবরণী</h2>
+              <p id="pdfMemberHeader" style="margin:4px 0 0; color:var(--muted); font-size:0.9rem;"></p>
+            </div>
+            <div style="text-align:right; font-size:0.85rem; color:var(--muted);">
+              রিপোর্ট তারিখ: <span id="reportDate"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- সদস্যের মূল সামারি কার্ড -->
+        <div class="grid-cards">
+          <div class="stat-card">
+            <div class="stat-label">আমার মোট জমা</div>
+            <div class="stat-value" id="mTotalDeposit">০ ৳</div>
+          </div>
+          <div class="stat-card danger">
+            <div class="stat-label">মোট বকেয়া</div>
+            <div class="stat-value" id="mDueAmount">০ ৳</div>
+          </div>
+          <div class="stat-card warn">
+            <div class="stat-label">মোট জরিমানা</div>
+            <div class="stat-value" id="mFineAmount">০ ৳</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-label">সংগঠনের বর্তমান ব্যালেন্স</div>
+            <div class="stat-value" id="mOrgBalance">০ ৳</div>
+          </div>
+        </div>
+
+        <!-- মাসভিত্তিক জমার টেবিল -->
+        <div class="card">
+          <div class="section-header">
+            <h3 style="margin:0;">মাসভিত্তিক জমার হিসাব</h3>
+            <span id="mStatusBadge" class="badge badge-paid">সক্রিয়</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ক্রম</th>
+                  <th>মাসের নাম</th>
+                  <th>জমার পরিমাণ (টাকা)</th>
+                  <th>অবস্থা</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyTableBody">
+                <tr><td colspan="4">লোড হচ্ছে...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- সদস্যের সাম্প্রতিক পেমেন্ট রিকোয়েস্ট ইতিহাস -->
+      <div class="card no-print">
+        <h3>আমার সাম্প্রতিক পেমেন্ট রিকোয়েস্ট</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>তারিখ</th>
+                <th>মাস</th>
+                <th>পরিমাণ</th>
+                <th>মাধ্যম</th>
+                <th>ট্রানজেকশন আইডি</th>
+                <th>স্ট্যাটাস</th>
+              </tr>
+            </thead>
+            <tbody id="paymentHistoryBody">
+              <tr><td colspan="6">কোনো রিকোয়েস্ট পাওয়া যায়নি।</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ট্যাব ২: পেমেন্ট জমা ফর্ম (বিকাশ, নগদ, ক্যাশ) -->
+    <div id="paymentTab" class="card hidden no-print" style="max-width:540px;">
+      <h3>নতুন পেমেন্ট জমা দিন</h3>
+      <form id="paymentForm" onsubmit="handlePaymentSubmit(event)">
+        <label>সদস্য আইডি:</label>
+        <input type="text" id="payMemberId" readonly style="background:#f1f5f9;">
+
+        <label>ইমেইল (ঐচ্ছিক - রসিদের জন্য):</label>
+        <input type="email" id="payEmail" placeholder="example@gmail.com">
+
+        <label>মাস ও বছর (যেমন: জানুয়ারি ২০২৭):</label>
+        <input type="text" id="payMonthYear" placeholder="জানুয়ারি ২০২৭" required>
+
+        <label>টাকার পরিমাণ (৳):</label>
+        <input type="number" id="payAmount" min="1" placeholder="1000" required>
+
+        <label>পেমেন্ট মাধ্যম নির্বাচন করুন:</label>
+        <select id="payMethod" onchange="toggleTransactionField()">
+          <option value="bKash">বিকাশ (bKash)</option>
+          <option value="Nagad">নগদ (Nagad)</option>
+          <option value="Cash">ক্যাশ টাকা (Cash)</option>
+        </select>
+
+        <div id="trxWrapper">
+          <label id="trxLabel">ট্রানজেকশন আইডি (Transaction ID):</label>
+          <input type="text" id="payTrxId" placeholder="যেমন: 9H7G6F5D4S" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="paySubmitBtn">পেমেন্ট রিকোয়েস্ট পাঠান</button>
+      </form>
+      <div id="payAlert" class="alert hidden"></div>
+    </div>
+
+    <!-- ট্যাব ৩: সংগঠনের মূল হিসাব, বিনিয়োগ, লাভ ও খরচ (Sheet2 + Sheet3) -->
+    <div id="orgOverviewTab" class="hidden">
+      <div class="grid-cards">
+        <div class="stat-card">
+          <div class="stat-label">মোট তহবিল (মোট টাকা)</div>
+          <div class="stat-value" id="orgTotalFund">০ ৳</div>
+        </div>
+        <div class="stat-card info">
+          <div class="stat-label">মোট বিনিয়োগ</div>
+          <div class="stat-value" id="orgTotalInv">০ ৳</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">মোট লাভ</div>
+          <div class="stat-value" id="orgTotalProfit" style="color:var(--success);">০ ৳</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">মোট খরচ</div>
+          <div class="stat-value" id="orgTotalExpense" style="color:var(--danger);">০ ৳</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">বাকি ব্যালেন্স</div>
+          <div class="stat-value" id="orgRemBalance">০ ৳</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>মাসভিত্তিক বিনিয়োগ, লাভ ও খরচের বিস্তারিত তালিকা (Sheet2)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>মাস</th>
+                <th>বিনিয়োগ (৳)</th>
+                <th>বিনিয়োগ নোট</th>
+                <th>লাভ (৳)</th>
+                <th>লাভ নোট</th>
+                <th>খরচ (৳)</th>
+                <th>খরচ নোট</th>
+              </tr>
+            </thead>
+            <tbody id="invExpenseBody">
+              <tr><td colspan="7">তথ্য লোড হচ্ছে...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // আপনার Deployed Google Apps Script Web App URL এখানে বসান
+  const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz44QzjJZpzONCTcT2bwqDpBywNA7DjpGAozBivs75HMmuaL7T_cmVF0VIbdJeVZUbnkQ/exec';
+
+  let currentMember = null;
+
+  // পেজ লোড হলে আগের সেশন চেক করবে
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('reportDate').textContent = new Date().toLocaleDateString('bn-BD');
+    const savedMember = localStorage.getItem('org_member');
+    const savedToken = localStorage.getItem('org_token');
+    if (savedMember && savedToken) {
+      currentMember = JSON.parse(savedMember);
+      showDashboard();
+    }
+  });
+
+  // লগইন সাবমিট
+  function handleLoginSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const alertBox = document.getElementById('loginAlert');
+    alertBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'যাচাই করা হচ্ছে...';
+
+    const payload = {
+      action: 'login',
+      memberId: document.getElementById('loginMemberId').value.trim(),
+      credential: document.getElementById('loginCredential').value.trim()
+    };
+
+    callBackend(payload)
+      .then(res => {
+        btn.disabled = false;
+        btn.textContent = 'লগইন করুন';
+        if (res.status === 'success') {
+          currentMember = res.member;
+          localStorage.setItem('org_token', res.token);
+          localStorage.setItem('org_member', JSON.stringify(res.member));
+          showDashboard();
+        } else {
+          alertBox.textContent = res.message || 'লগইন ব্যর্থ হয়েছে।';
+          alertBox.classList.remove('hidden');
+        }
+      })
+      .catch(err => {
+        btn.disabled = false;
+        btn.textContent = 'লগইন করুন';
+        alertBox.textContent = 'সার্ভারের সাথে সংযোগ করা যায়নি।';
+        alertBox.classList.remove('hidden');
+      });
+  }
+
+  function showDashboard() {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('dashboardView').classList.remove('hidden');
+    document.getElementById('welcomeName').textContent = 'স্বাগতম, ' + currentMember.name;
+    document.getElementById('welcomeMeta').textContent = 'সদস্য আইডি: ' + currentMember.id + ' | মোবাইল: ' + currentMember.mobile;
+    document.getElementById('payMemberId').value = currentMember.id;
+    if (currentMember.email) document.getElementById('payEmail').value = currentMember.email;
+    loadDashboardData();
+  }
+
+  function loadDashboardData() {
+    callBackend({ action: 'getDashboard', memberId: currentMember.id })
+      .then(res => {
+        if (res.status !== 'success') return;
+
+        const m = res.memberSummary || {};
+        const org = res.orgOverview || {};
+
+        // সদস্যের সামারি আপডেট
+        document.getElementById('mTotalDeposit').textContent = formatTaka(m.totalDeposit);
+        document.getElementById('mDueAmount').textContent = formatTaka(m.dueAmount);
+        document.getElementById('mFineAmount').textContent = formatTaka(m.fineAmount);
+        document.getElementById('mOrgBalance').textContent = formatTaka(org.remainingBalance);
+        document.getElementById('mStatusBadge').textContent = m.status || 'সক্রিয়';
+        document.getElementById('pdfMemberHeader').textContent =
+          'নাম: ' + (m.name || currentMember.name) + ' | আইডি: ' + currentMember.id + ' | পিতা: ' + (m.fatherName || '—') + ' | মোবাইল: ' + (m.mobile || currentMember.mobile);
+
+        // মাসভিত্তিক জমার টেবিল
+        const mBody = document.getElementById('monthlyTableBody');
+        if (res.memberMonthlyList && res.memberMonthlyList.length > 0) {
+          mBody.innerHTML = res.memberMonthlyList.map((item, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${item.month}</strong></td>
+              <td>${formatTaka(item.amount)}</td>
+              <td><span class="badge ${item.paid ? 'badge-paid' : 'badge-due'}">${item.paid ? 'পরিশোধিত' : 'বকেয়া'}</span></td>
+            </tr>
+          `).join('');
+        } else {
+          mBody.innerHTML = '<tr><td colspan="4">কোনো মাসিক তথ্য পাওয়া যায়নি।</td></tr>';
+        }
+
+        // সংগঠনের ওভারভিউ আপডেট (Sheet3)
+        document.getElementById('orgTotalFund').textContent = formatTaka(org.totalFund);
+        document.getElementById('orgTotalInv').textContent = formatTaka(org.totalInvestment);
+        document.getElementById('orgTotalProfit').textContent = formatTaka(org.totalProfit);
+        document.getElementById('orgTotalExpense').textContent = formatTaka(org.totalExpense);
+        document.getElementById('orgRemBalance').textContent = formatTaka(org.remainingBalance);
+
+        // বিনিয়োগ, লাভ ও খরচের টেবিল (Sheet2)
+        const invBody = document.getElementById('invExpenseBody');
+        if (res.investmentsAndExpenses && res.investmentsAndExpenses.length > 0) {
+          invBody.innerHTML = res.investmentsAndExpenses.map(row => `
+            <tr>
+              <td><strong>${row.month || row.id}</strong></td>
+              <td>${formatTaka(row.investment)}</td>
+              <td>${row.investmentNote || '—'}</td>
+              <td style="color:var(--success); font-weight:600;">${formatTaka(row.profit)}</td>
+              <td>${row.profitNote || '—'}</td>
+              <td style="color:var(--danger); font-weight:600;">${formatTaka(row.expense)}</td>
+              <td>${row.expenseNote || '—'}</td>
+            </tr>
+          `).join('');
+        } else {
+          invBody.innerHTML = '<tr><td colspan="7">কোনো বিনিয়োগ বা খরচের তথ্য নেই।</td></tr>';
+        }
+
+        // পেমেন্ট রিকোয়েস্ট ইতিহাস
+        const pBody = document.getElementById('paymentHistoryBody');
+        if (res.paymentHistory && res.paymentHistory.length > 0) {
+          pBody.innerHTML = res.paymentHistory.map(p => `
+            <tr>
+              <td>${p.createdAt}</td>
+              <td>${p.month}</td>
+              <td>${formatTaka(p.amount)}</td>
+              <td>${p.method}</td>
+              <td>${p.transactionId}</td>
+              <td><span class="badge ${p.status === 'APPROVED' ? 'badge-paid' : 'badge-pending'}">${p.status}</span></td>
+            </tr>
+          `).join('');
+        }
+      });
+  }
+
+  // বিকাশ/নগদ বনাম ক্যাশ পেমেন্ট ফিল্ড টগল
+  function toggleTransactionField() {
+    const method = document.getElementById('payMethod').value;
+    const trxInput = document.getElementById('payTrxId');
+    const trxLabel = document.getElementById('trxLabel');
+    if (method === 'Cash') {
+      trxLabel.textContent = 'রসিদ নম্বর বা নোট (ক্যাশ পেমেন্টের জন্য ঐচ্ছিক):';
+      trxInput.placeholder = 'রসিদ নং বা নগদ গ্রহণকারীর নাম (ঐচ্ছিক)';
+      trxInput.required = false;
+    } else {
+      trxLabel.textContent = 'ট্রানজেকশন আইডি (Transaction ID):';
+      trxInput.placeholder = 'যেমন: 9H7G6F5D4S';
+      trxInput.required = true;
+    }
+  }
+
+  // পেমেন্ট সাবমিট
+  function handlePaymentSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('paySubmitBtn');
+    const alertBox = document.getElementById('payAlert');
+    alertBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'জমা হচ্ছে...';
+
+    const payload = {
+      action: 'submitPayment',
+      memberId: document.getElementById('payMemberId').value.trim(),
+      email: document.getElementById('payEmail').value.trim(),
+      monthYear: document.getElementById('payMonthYear').value.trim(),
+      amount: document.getElementById('payAmount').value,
+      paymentMethod: document.getElementById('payMethod').value,
+      transactionId: document.getElementById('payTrxId').value.trim()
+    };
+
+    callBackend(payload)
+      .then(res => {
+        btn.disabled = false;
+        btn.textContent = 'পেমেন্ট রিকোয়েস্ট পাঠান';
+        alertBox.classList.remove('hidden', 'alert-error', 'alert-success');
+        if (res.status === 'success') {
+          alertBox.classList.add('alert-success');
+          alertBox.textContent = res.message + ' (রেফারেন্স: ' + res.transactionId + ')';
+          document.getElementById('payMonthYear').value = '';
+          document.getElementById('payAmount').value = '';
+          document.getElementById('payTrxId').value = '';
+          loadDashboardData();
+        } else {
+          alertBox.classList.add('alert-error');
+          alertBox.textContent = res.message || 'জমা দিতে সমস্যা হয়েছে।';
+        }
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'পেমেন্ট রিকোয়েস্ট পাঠান';
+        alertBox.classList.remove('hidden', 'alert-success');
+        alertBox.classList.add('alert-error');
+        alertBox.textContent = 'সার্ভার ত্রুটি হয়েছে, আবার চেষ্টা করুন।';
+      });
+  }
+
+  // PDF রিপোর্ট জেনারেট ও ডাউনলোড
+  function downloadMemberPDF() {
+    const element = document.getElementById('pdfReportArea');
+    const opt = {
+      margin: 10,
+      filename: 'Member_Report_' + (currentMember ? currentMember.id : 'Account') + '.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(element).save();
+  }
+
+  function switchTab(tabId, btnEl) {
+    ['myAccount', 'paymentTab', 'orgOverviewTab'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(tabId).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+
+  function logout() {
+    const token = localStorage.getItem('org_token');
+    if (token) callBackend({ action: 'logout', token });
+    localStorage.removeItem('org_token');
+    localStorage.removeItem('org_member');
+    currentMember = null;
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+  }
+
+  function formatTaka(val) {
+    return (Number(val) || 0).toLocaleString('bn-BD') + ' ৳';
+  }
+
+  // Apps Script Web App এবং এক্সটার্নাল হোস্টিং—উভয় পরিবেশেই কাজ করবে
+  function callBackend(payload) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(res => resolve(typeof res === 'string' ? JSON.parse(res) : res))
+          .withFailureHandler(reject)
+          .handleApiRequest(payload);
+      });
+    }
+    return fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(r => r.json());
+  }
+</script>
+</body>
+</html>
